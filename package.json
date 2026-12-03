@@ -1,0 +1,36 @@
+
+{
+  "name": "buspulse",
+  "version": "1.0.0",
+  "description": "A locally verified bus route and departure information tool for passengers in Hazaribag.",
+  "main": "server.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iKRPIYUSH/BusPulse.git"
+  },
+  "keywords": [
+    "bus",
+    "transport",
+    "hazaribag",
+    "route-information"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/iKRPIYUSH/BusPulse/issues"
+  },
+  "homepage": "https://github.com/iKRPIYUSH/BusPulse#readme",
+  "dependencies": {
+    "csv-parse": "^7.0.3",
+    "express": "^5.3.0"
+  }
+}
