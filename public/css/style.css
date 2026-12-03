@@ -1,0 +1,449 @@
+
+/* ========================================
+   1. Global styles
+======================================== */
+
+:root {
+  --primary: #6d5bd0;
+  --primary-dark: #5846b8;
+  --primary-light: #f0edff;
+
+  --background: #f7f8fc;
+  --surface: #ffffff;
+
+  --text-primary: #202338;
+  --text-secondary: #697086;
+
+  --border: #e5e7ef;
+  --success: #21865a;
+  --danger: #c74747;
+
+  --radius: 12px;
+  --shadow: 0 8px 28px rgba(31, 35, 60, 0.06);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--background);
+  color: var(--text-primary);
+  line-height: 1.6;
+}
+
+.container {
+  width: min(1120px, 90%);
+  margin: 0 auto;
+}
+
+/* ========================================
+   2. Header
+======================================== */
+
+.site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.site-header .container {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  color: var(--primary);
+  font-size: 25px;
+  font-weight: 800;
+  text-decoration: none;
+  letter-spacing: -1px;
+}
+
+.header-tagline {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+/* ========================================
+   3. Hero section
+======================================== */
+
+.hero {
+  padding: 76px 0 60px;
+  background: linear-gradient(
+    135deg,
+    #f3f0ff 0%,
+    #f8f9ff 55%,
+    #ffffff 100%
+  );
+}
+
+.eyebrow {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  margin-bottom: 14px;
+}
+
+.hero h1 {
+  max-width: 720px;
+  font-size: clamp(32px, 5vw, 48px);
+  line-height: 1.18;
+  letter-spacing: -1.5px;
+  margin-bottom: 18px;
+}
+
+.hero-description {
+  max-width: 650px;
+  color: var(--text-secondary);
+  font-size: 16px;
+  margin-bottom: 38px;
+}
+
+/* ========================================
+   4. Search panel
+======================================== */
+
+.search-section {
+  background: var(--surface);
+  padding: 30px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.search-section h2 {
+  font-size: 21px;
+  margin-bottom: 24px;
+}
+
+#search-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  align-items: end;
+  gap: 16px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-group label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.form-group input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-group input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(109, 91, 208, 0.12);
+}
+
+#search-button {
+  min-height: 46px;
+  padding: 0 23px;
+  border: none;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+#search-button:hover {
+  background: var(--primary-dark);
+}
+
+#search-button:active {
+  transform: translateY(1px);
+}
+
+#search-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ========================================
+   5. Results section
+======================================== */
+
+.results-section {
+  padding: 55px 0 75px;
+  min-height: 250px;
+}
+
+.results-section h2 {
+  font-size: 24px;
+  margin-bottom: 22px;
+}
+
+#search-message {
+  color: var(--text-secondary);
+  font-size: 14px;
+  margin-bottom: 18px;
+}
+
+#results-container {
+  display: grid;
+  gap: 18px;
+}
+
+/* ========================================
+   6. Footer
+======================================== */
+
+.site-footer {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 23px 0;
+  text-align: center;
+}
+
+.site-footer p {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* ========================================
+   7. Responsive design
+======================================== */
+
+@media (max-width: 900px) {
+  #search-form {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  #search-button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .site-header .container {
+    min-height: 64px;
+  }
+
+  .logo {
+    font-size: 22px;
+  }
+
+  .header-tagline {
+    font-size: 12px;
+  }
+
+  .hero {
+    padding: 48px 0 40px;
+  }
+
+  .hero h1 {
+    font-size: 34px;
+  }
+
+  .hero-description {
+    font-size: 14px;
+  }
+
+  .search-section {
+    padding: 21px;
+  }
+
+  #search-form {
+    grid-template-columns: 1fr;
+  }
+
+  .results-section {
+    padding: 38px 0 55px;
+  }
+}
+
+/* ========================================
+   8. Bus service result cards
+======================================== */
+
+.bus-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 26px;
+  box-shadow: var(--shadow);
+}
+
+.bus-card-title {
+  font-size: 19px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.bus-card-journey {
+  color: var(--text-secondary);
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+
+.bus-card-departure {
+  display: inline-block;
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  padding: 9px 13px;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 24px;
+}
+
+.bus-card h4 {
+  font-size: 14px;
+  margin-bottom: 18px;
+}
+
+/* ========================================
+   9. Bus stop timeline
+======================================== */
+
+.bus-stop-list {
+  list-style: none;
+  margin: 0 0 24px 5px;
+  padding: 0;
+}
+
+.bus-stop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 8px 0 8px 27px;
+  border-left: 2px solid #ded9fa;
+}
+
+.bus-stop:last-child {
+  border-left-color: transparent;
+}
+
+.bus-stop::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 17px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 2px solid var(--surface);
+}
+
+.bus-stop:first-child::before,
+.bus-stop:last-child::before {
+  background: var(--primary-dark);
+  width: 12px;
+  height: 12px;
+  left: -7px;
+}
+
+.stop-name {
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.stop-time {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========================================
+   10. Service information
+======================================== */
+
+.bus-card-source,
+.bus-card-age,
+.bus-card-notes {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.bus-card-source {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.bus-card-age {
+  margin-top: 4px;
+}
+
+.bus-card-notes {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--background);
+  border-radius: 7px;
+}
+
+/* ========================================
+   11. Data validation warnings
+======================================== */
+
+.data-warning {
+  padding: 15px 18px;
+  margin-bottom: 18px;
+  border: 1px solid #f0d69b;
+  border-radius: 9px;
+  background: #fff9e9;
+  color: #765519;
+  font-size: 13px;
+}
+
+.data-warning p {
+  margin-top: 8px;
+  line-height: 1.5;
+}
+
+/* ========================================
+   12. Responsive result cards
+======================================== */
+
+@media (max-width: 600px) {
+  .bus-card {
+    padding: 19px;
+  }
+
+  .bus-card-title {
+    font-size: 17px;
+  }
+
+  .bus-stop {
+    min-height: 45px;
+  }
+
+  .bus-card-source,
+  .bus-card-age,
+  .bus-card-notes {
+    font-size: 11px;
+  }
+}
