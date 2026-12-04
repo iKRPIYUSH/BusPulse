@@ -1,0 +1,9 @@
+# Reflection
+
+One thing I got wrong initially was assuming that once the bus data was collected, making it searchable would be relatively easy. I focused more on the search functionality than on the inconsistencies in the data itself. While working with the records, I realised that even a single missing field, such as `operator_name`, `route_name`, or `departure_times`, could affect whether a result was useful. I also had to rethink how the application should behave when a record was only partially complete. Returning an error for the entire search did not always make sense when other valid records were available. I spent more time on these cases than I initially expected.
+
+If I were to do it again, I would spend more time defining data validation rules before building the search functionality. I would also cut down on UI refinements until the handling of incomplete records and search results was settled. For this version, I would have a smaller set of reliable bus records than support more routes with inconsistent information.
+
+AI helped me move faster when exploring implementation approaches, debugging issues, and thinking through different ways to handle missing data. But it also cost me time. It suggested changes beyond what I was trying to solve or proposed solutions without fully looking into the existing code and data structure. I had to spend time reviewing and correcting suggestions that would have been quicker to implement directly. I learned to use it more for specific problems rather than letting it drive implementation decisions.
+
+The biggest takeaway for me was that the challenging part of BusPulse was not making bus records searchable; it was deciding what the application should do when the information behind those records was incomplete or unreliable.
