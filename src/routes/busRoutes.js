@@ -35,6 +35,15 @@ router.get("/search", async (req, res) => {
 
     return res.status(200).json(result);
   } catch (error) {
+    if (error.code === "DATA_SOURCE_UNAVAILABLE") {
+      console.error("Bus data source unavailable.");
+
+      return res.status(500).json({
+        error: "Bus data is currently unavailable.",
+        code: "DATA_SOURCE_UNAVAILABLE"
+      });
+    }
+
     // Invalid user input.
     if (error instanceof TypeError || error instanceof RangeError) {
       return res.status(400).json({

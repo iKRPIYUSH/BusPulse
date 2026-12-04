@@ -6,6 +6,9 @@ const travelDateInput = document.getElementById("travel-date");
 const searchButton = document.getElementById("search-button");
 const searchMessage = document.getElementById("search-message");
 const resultsContainer = document.getElementById("results-container");
+const fromError = document.getElementById("from-error");
+const toError = document.getElementById("to-error");
+const travelDateError = document.getElementById("travel-date-error");
 
 // Set today's date as the minimum selectable travel date.
 function setMinimumTravelDate() {
@@ -40,8 +43,26 @@ function createElement(tag, className, text) {
 /**
  * Displays a message above the search results.
  */
-function showMessage(message) {
+function showMessage(message, className = "") {
   searchMessage.textContent = message;
+  searchMessage.className = className;
+}
+
+function setFieldError(input, errorElement, message) {
+  errorElement.textContent = message;
+  errorElement.hidden = !message;
+
+  if (message) {
+    input.setAttribute("aria-invalid", "true");
+  } else {
+    input.removeAttribute("aria-invalid");
+  }
+}
+
+function clearFieldErrors() {
+  setFieldError(fromInput, fromError, "");
+  setFieldError(toInput, toError, "");
+  setFieldError(travelDateInput, travelDateError, "");
 }
 
 /**
@@ -53,6 +74,11 @@ function renderBusCard(bus) {
   const operator = createElement("h3", "bus-card-operator", bus.operator_name);
   const heading = createElement("h3", "bus-card-title", bus.routeName);
 
+  const departureTimeText =
+    bus.departureTimeStatus === "unavailable" || bus.departureTime == null
+      ? "unavailable"
+      : bus.departureTime;
+
   const journey = createElement(
     "p",
     "bus-card-journey",
@@ -62,7 +88,7 @@ function renderBusCard(bus) {
   const departure = createElement(
     "p",
     "bus-card-departure",
-    `Departure from ${bus.origin}: ${bus.departureTime}`
+    `Departure from ${bus.origin}: ${departureTimeText}`
   );
 
   const stopHeading = createElement("h4", "", "Stops and timings");
@@ -74,26 +100,43 @@ function renderBusCard(bus) {
 
     const stopName = createElement("span", "stop-name", stop.name);
 
+    const stopTimeText =
+      stop.departureTimeStatus === "unavailable" ||
+      stop.departureTime == null
+        ? "Timing unavailable"
+        : stop.departureTime;
+
     const stopTime = createElement(
       "span",
       "stop-time",
-      stop.departureTime
+      stopTimeText
     );
 
     item.append(stopName, stopTime);
     stopList.appendChild(item);
   });
 
+  let verificationStatus = "Departure-time verification unavailable";
+
+  if (bus.departureTimeType === "verified_by_operator") {
+    verificationStatus =
+      bus.departureTimeStatus === "unavailable"
+        ? "Verified time unavailable"
+        : "Departure time verified by operator";
+  }
+
   const source = createElement(
     "p",
     "bus-card-source",
-    `Information verified by operator · Source: ${bus.sourceType} · Recorded on: ${bus.recordedOn}`
+    `${verificationStatus} · Source: ${bus.sourceType || "Information unavailable"} · Source details: ${bus.sourceDetails || "Information unavailable"} · Operating days: ${bus.operatingDays || "Not specified"} · Recorded on: ${bus.recordedOn || "Information unavailable"}`
   );
 
   const age = createElement(
     "p",
     "bus-card-age",
-    `Information recorded ${bus.ageInDays} days ago`
+    bus.ageInDays == null
+      ? "Information age unavailable"
+      : `Information recorded ${bus.ageInDays} days ago`
   );
 
   card.append(
@@ -107,6 +150,37 @@ function renderBusCard(bus) {
     age
   );
 
+  if (bus.isIncomplete) {
+    const hasMissingIntermediateTiming = bus.stops
+      .slice(1)
+      .some(stop => stop.departureTimeStatus === "unavailable");
+    const incompleteMessageText = hasMissingIntermediateTiming
+      ? "Some information is unavailable. Intermediate stop timings have not been provided."
+      : bus.departureTimeStatus === "unavailable"
+        ? "Some information is unavailable. A timing for your boarding stop has not been provided."
+        : "Some service details are unavailable.";
+    const incompleteDetails = createElement(
+      "div",
+      "bus-card-incomplete"
+    );
+    const incompleteLabel = createElement(
+      "span",
+      "incomplete-label",
+      "Incomplete details"
+    );
+    const incompleteMessage = createElement(
+      "p",
+      "",
+      incompleteMessageText
+    );
+
+    incompleteDetails.append(incompleteLabel, incompleteMessage);
+    card.insertBefore(
+      incompleteDetails,
+      journey
+    );
+  }
+
   if (bus.notes) {
     card.appendChild(
       createElement("p", "bus-card-notes", `Note: ${bus.notes}`)
@@ -119,13 +193,46 @@ function renderBusCard(bus) {
 /**
  * Displays all matching bus services.
  */
-function renderResults(results) {
+function renderNoResults(search) {
+  const emptyState = createElement("section", "empty-state");
+  const heading = createElement("h3", "", "No buses found");
+  const description = createElement(
+    "p",
+    "",
+    "We couldn't find any bus services matching your selected route."
+  );
+  const route = createElement(
+    "p",
+    "empty-state-route",
+    `${search.from} → ${search.to}`
+  );
+  const suggestion = createElement(
+    "p",
+    "",
+    "Try changing the origin or destination and search again."
+  );
+  const action = createElement(
+    "button",
+    "state-action",
+    "Try another route"
+  );
+
+  emptyState.setAttribute("role", "status");
+  action.type = "button";
+  action.addEventListener("click", () => {
+    fromInput.focus();
+    fromInput.select();
+  });
+  emptyState.append(heading, description, route, suggestion, action);
+  resultsContainer.appendChild(emptyState);
+}
+
+function renderResults(results, search) {
   resultsContainer.replaceChildren();
 
   if (results.length === 0) {
-    showMessage(
-      "No matching bus service was found in the collected dataset."
-    );
+    showMessage("");
+    renderNoResults(search);
     return;
   }
 
@@ -138,6 +245,30 @@ function renderResults(results) {
   });
 }
 
+function renderDataUnavailable(search) {
+  resultsContainer.replaceChildren();
+  showMessage("");
+
+  const panel = createElement("section", "data-unavailable-state");
+  const heading = createElement(
+    "h3",
+    "",
+    "Bus schedules temporarily unavailable"
+  );
+  const description = createElement(
+    "p",
+    "",
+    "We're unable to retrieve bus schedules right now. Please try again shortly."
+  );
+  const retry = createElement("button", "state-action", "Try again");
+
+  panel.setAttribute("role", "alert");
+  retry.type = "button";
+  retry.addEventListener("click", () => performSearch(search));
+  panel.append(heading, description, retry);
+  resultsContainer.appendChild(panel);
+}
+
 /**
  * Displays warnings about invalid CSV records.
  */
@@ -146,50 +277,24 @@ function renderDataWarnings(warnings) {
     return;
   }
 
-  const warning = createElement(
-    "div",
-    "data-warning",
-    `${warnings.length} CSV record(s) were excluded because of data validation errors.`
+  const warning = createElement("div", "data-warning");
+  const message = createElement(
+    "p",
+    "",
+    "Some bus services could not be displayed because essential information is missing or invalid."
+  );
+  const count = createElement(
+    "p",
+    "data-warning-count",
+    `${warnings.length} service record(s) excluded.`
   );
 
-  warnings.forEach(item => {
-    const details = createElement(
-      "p",
-      "",
-      `Row ${item.rowNumber}: ${item.issues.join(" ")}`
-    );
-
-    warning.appendChild(details);
-  });
-
+  warning.setAttribute("role", "status");
+  warning.append(message, count);
   resultsContainer.prepend(warning);
 }
 
-/**
- * Handles passenger search submissions.
- */
-searchForm.addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const from = fromInput.value.trim();
-  const to = toInput.value.trim();
-  const date = travelDateInput.value;
-
-  if (!from || !to || !date) {
-    showMessage("Please enter all journey details.");
-    return;
-  }
-
-  if (from.toLowerCase() === to.toLowerCase()) {
-    showMessage("Origin and destination must be different.");
-    return;
-  }
-
-  if (date < travelDateInput.min) {
-    showMessage("Travel date cannot be in the past.");
-    return;
-  }
-
+async function performSearch(search) {
   resultsContainer.replaceChildren();
   showMessage("Searching for available bus services...");
 
@@ -198,30 +303,105 @@ searchForm.addEventListener("submit", async event => {
 
   try {
     const params = new URLSearchParams({
-      from,
-      to,
-      date
+      from: search.from,
+      to: search.to,
+      date: search.date
     });
 
     const response = await fetch(
       `/api/buses/search?${params.toString()}`
     );
-
     const data = await response.json();
+
+    if (data.code === "DATA_SOURCE_UNAVAILABLE") {
+      renderDataUnavailable(search);
+      return;
+    }
 
     if (!response.ok) {
       throw new Error(data.error || "Unable to search for bus services.");
     }
 
-    renderResults(data.results);
+    renderResults(data.results, search);
     renderDataWarnings(data.dataWarnings);
 
   } catch (error) {
     resultsContainer.replaceChildren();
-    showMessage(error.message || "Something went wrong. Please try again.");
+    showMessage(
+      error.message || "Something went wrong. Please try again.",
+      "search-error"
+    );
 
   } finally {
     searchButton.disabled = false;
     searchButton.textContent = "Search buses";
   }
+}
+
+/**
+ * Handles passenger search submissions.
+ */
+searchForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  clearFieldErrors();
+
+  const from = fromInput.value.trim();
+  const to = toInput.value.trim();
+  const date = travelDateInput.value;
+
+  if (!from) {
+    setFieldError(fromInput, fromError, "Enter a starting point.");
+  }
+
+  if (!to) {
+    setFieldError(toInput, toError, "Enter a destination.");
+  }
+
+  if (!date) {
+    setFieldError(travelDateInput, travelDateError, "Choose a travel date.");
+  } else if (date < travelDateInput.min) {
+    setFieldError(
+      travelDateInput,
+      travelDateError,
+      "Travel date cannot be in the past."
+    );
+  }
+
+  if (
+    from &&
+    to &&
+    from.toLowerCase() === to.toLowerCase()
+  ) {
+    setFieldError(
+      fromInput,
+      fromError,
+      "Origin and destination must be different."
+    );
+    setFieldError(
+      toInput,
+      toError,
+      "Origin and destination must be different."
+    );
+  }
+
+  if (fromError.textContent || toError.textContent || travelDateError.textContent) {
+    return;
+  }
+
+  await performSearch({ from, to, date });
+});
+
+fromInput.addEventListener("input", () => {
+  setFieldError(fromInput, fromError, "");
+  setFieldError(toInput, toError, "");
+});
+
+toInput.addEventListener("input", () => {
+  setFieldError(fromInput, fromError, "");
+  setFieldError(toInput, toError, "");
+});
+
+travelDateInput.addEventListener("input", () => {
+  setFieldError(travelDateInput, travelDateError, "");
 });

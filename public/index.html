@@ -47,7 +47,9 @@
                 name="from"
                 placeholder="Enter starting point"
                 required
+                aria-describedby="from-error"
               >
+              <p id="from-error" class="field-error" aria-live="polite" hidden></p>
             </div>
 
             <div class="form-group">
@@ -58,7 +60,9 @@
                 name="to"
                 placeholder="Enter destination"
                 required
+                aria-describedby="to-error"
               >
+              <p id="to-error" class="field-error" aria-live="polite" hidden></p>
             </div>
 
             <div class="form-group">
@@ -68,7 +72,9 @@
                 id="travel-date"
                 name="travel-date"
                 required
+                aria-describedby="travel-date-error"
               >
+              <p id="travel-date-error" class="field-error" aria-live="polite" hidden></p>
             </div>
 
             <button type="submit" id="search-button">
@@ -90,6 +96,12 @@
         </div>
       </div>
     </section>
+
+    <aside class="timing-disclaimer" aria-label="Timing information">
+      <div class="container">
+        <p>Departure and arrival timings are based on information provided by bus operators. Actual timings may vary due to traffic, weather conditions, road conditions or operational delays.</p>
+      </div>
+    </aside>
   </main>
 
   <footer class="site-footer">

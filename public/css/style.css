@@ -160,6 +160,16 @@ body {
   box-shadow: 0 0 0 3px rgba(109, 91, 208, 0.12);
 }
 
+.form-group input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 #search-button {
   min-height: 46px;
   padding: 0 23px;
@@ -211,6 +221,78 @@ body {
   gap: 18px;
 }
 
+.empty-state,
+.data-unavailable-state {
+  padding: 26px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.empty-state h3,
+.data-unavailable-state h3 {
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+
+.empty-state p,
+.data-unavailable-state p {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.empty-state-route {
+  margin: 12px 0;
+  color: var(--text-primary) !important;
+  font-weight: 600;
+}
+
+.state-action {
+  min-height: 40px;
+  margin-top: 16px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.state-action:hover {
+  background: var(--primary-dark);
+}
+
+.data-unavailable-state {
+  border-color: #e7bcbc;
+  background: #fff6f6;
+}
+
+.data-unavailable-state h3 {
+  color: var(--danger);
+}
+
+.search-error {
+  color: var(--danger) !important;
+}
+
+.timing-disclaimer {
+  padding: 18px 0 24px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.timing-disclaimer p {
+  max-width: 900px;
+  margin: 0 auto;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
 /* ========================================
    6. Footer
 ======================================== */
@@ -244,6 +326,20 @@ body {
 @media (max-width: 600px) {
   .site-header .container {
     min-height: 64px;
+  }
+
+  .empty-state,
+  .data-unavailable-state {
+    padding: 20px;
+  }
+
+  .timing-disclaimer {
+    padding: 16px 0 20px;
+  }
+
+  .timing-disclaimer p {
+    font-size: 11px;
+    text-align: left;
   }
 
   .logo {
@@ -295,6 +391,23 @@ body {
   font-size: 19px;
   font-weight: 700;
   margin-bottom: 5px;
+}
+
+.bus-card-incomplete {
+  margin: 12px 0 18px;
+  padding: 11px 13px;
+  border-left: 3px solid #d6a64b;
+  border-radius: 6px;
+  background: #fff9e9;
+  color: #765519;
+  font-size: 13px;
+}
+
+.incomplete-label {
+  display: inline-block;
+  margin-bottom: 3px;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .bus-card-journey {

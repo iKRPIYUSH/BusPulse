@@ -1,6 +1,9 @@
 
-const { readBusData } = require("../utils/csvReader");
-const { validateBusData } = require("../utils/validateBusData");
+const csvReader = require("../utils/csvReader");
+const {
+  validateBusData,
+  parseStopDepartureTimes
+} = require("../utils/validateBusData");
 const { normalizeLocation } = require("../utils/normalizeLocation");
 const {
   parseDate,
@@ -29,9 +32,10 @@ function findMatchingBuses(records, from, to, referenceDate = new Date()) {
 
   for (const record of records) {
     const stops = record.stops.split("|").map(stop => stop.trim());
-    const departureTimes = record.departure_times
-      .split("|")
-      .map(time => time.trim());
+    const departureTimes = parseStopDepartureTimes(
+      record.departure_times,
+      stops.length
+    );
 
     const normalizedStops = stops.map(normalizeLocation);
 
@@ -52,10 +56,20 @@ function findMatchingBuses(records, from, to, referenceDate = new Date()) {
 
     const journeyStops = stops
       .slice(originIndex, destinationIndex + 1)
-      .map((stop, index) => ({
-        name: stop,
-        departureTime: departureTimes[originIndex + index]
-      }));
+      .map((stop, index) => {
+        const departureTime =
+          departureTimes[originIndex + index] ?? null;
+
+        return {
+          name: stop,
+          departureTime,
+          departureTimeStatus: departureTime === null
+            ? "unavailable"
+            : "available"
+        };
+      });
+
+    const departureTime = departureTimes[originIndex] ?? null;
 
     results.push({
       recordId: record.record_id,
@@ -63,14 +77,19 @@ function findMatchingBuses(records, from, to, referenceDate = new Date()) {
       routeName: record.route_name,
       origin: stops[originIndex],
       destination: stops[destinationIndex],
-      departureTime: departureTimes[originIndex],
+      departureTime,
+      departureTimeStatus: departureTime === null
+        ? "unavailable"
+        : "available",
       stops: journeyStops,
-      operatingDays: record.operating_days,
-      departureTimeType: record.departure_time_type,
-      sourceType: record.source_type,
-      sourceDetails: record.source_details,
-      recordedOn: record.recorded_on,
-      ageInDays: getDaysSince(record.recorded_on, referenceDate),
+      operatingDays: record.operating_days || null,
+      departureTimeType: record.departure_time_type || null,
+      sourceType: record.source_type || null,
+      sourceDetails: record.source_details || null,
+      recordedOn: record.recorded_on || null,
+      ageInDays: record.recorded_on
+        ? getDaysSince(record.recorded_on, referenceDate)
+        : null,
       notes: record.notes
     });
   }
@@ -111,15 +130,28 @@ async function searchBuses({
     throw new RangeError("Travel date cannot be in the past.");
   }
 
-  const records = await readBusData();
-  const { validRecords, errors } = validateBusData(records);
+  const records = await csvReader.readBusData();
+  const { validRecords, errors, incompleteRecords } =
+    validateBusData(records);
 
+  const incompleteByRecordId = new Map(
+    incompleteRecords.map(record => [record.recordId, record.issues])
+  );
   const results = findMatchingBuses(
     validRecords,
     from,
     to,
     referenceDate
-  );
+  ).map(result => {
+    const incompleteWarnings =
+      incompleteByRecordId.get(result.recordId) || [];
+
+    return {
+      ...result,
+      isIncomplete: incompleteWarnings.length > 0,
+      incompleteWarnings
+    };
+  });
 
   return {
     travelDate,

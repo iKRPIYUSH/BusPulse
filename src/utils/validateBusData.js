@@ -3,8 +3,10 @@ const REQUIRED_FIELDS = [
   "record_id",
   "operator_name",
   "route_name",
-  "stops",
-  "departure_times",
+  "stops"
+];
+
+const OPTIONAL_METADATA_FIELDS = [
   "operating_days",
   "departure_time_type",
   "source_type",
@@ -40,10 +42,25 @@ function isValidTime(value) {
 }
 
 /**
+ * Preserves each stop's timing position and represents missing times as null.
+ */
+function parseStopDepartureTimes(value, stopCount) {
+  if (typeof value !== "string" || !value.trim()) {
+    return Array.from({ length: stopCount }, () => null);
+  }
+
+  return value.split("|").map(time => time.trim() || null);
+}
+
+/**
  * Validates bus records and separates valid records from invalid ones.
  *
  * @param {Array<Object>} records - Parsed CSV records.
- * @returns {{ validRecords: Array<Object>, errors: Array<Object> }}
+ * @returns {{
+ *   validRecords: Array<Object>,
+ *   errors: Array<Object>,
+ *   incompleteRecords: Array<Object>
+ * }}
  */
 function validateBusData(records) {
   if (!Array.isArray(records)) {
@@ -52,6 +69,7 @@ function validateBusData(records) {
 
   const errors = [];
   const validRecords = [];
+  const incompleteRecords = [];
 
   // Identify duplicate record IDs before validating individual records.
   const recordIdCounts = new Map();
@@ -70,7 +88,9 @@ function validateBusData(records) {
   }
 
   records.forEach((record, index) => {
-    const rowNumber = index + 2;
+    const rowNumber = Number.isInteger(record?.csvRowNumber)
+      ? record.csvRowNumber
+      : index + 2;
     const issues = [];
 
     if (!record || typeof record !== "object" || Array.isArray(record)) {
@@ -112,64 +132,95 @@ function validateBusData(records) {
       issues.push("Stops contain an empty entry.");
     }
 
-    // Validate departure times.
-    const departureTimes = String(record.departure_times ?? "")
-      .split("|")
-      .map(time => time.trim());
+    if (stops.length < 2) {
+      issues.push("A route must contain at least two stops.");
+    }
 
-    if (departureTimes.some(time => !isValidTime(time))) {
+    const departureTimeValue =
+      typeof record.departure_times === "string"
+        ? record.departure_times
+        : "";
+    const departureTimes = parseStopDepartureTimes(
+      departureTimeValue,
+      stops.length
+    );
+
+    if (
+      departureTimes.some(
+        time => time !== null && !isValidTime(time)
+      )
+    ) {
       issues.push("One or more departure times are invalid. Use HH:mm format.");
     }
 
-    // Ensure every stop has a corresponding departure time.
     if (
-      stops.length !== departureTimes.length ||
-      stops.some(stop => !stop) ||
-      departureTimes.some(time => !time)
+      departureTimeValue.trim() &&
+      stops.length !== departureTimes.length
     ) {
       issues.push("The number of stops and departure times must match.");
     }
 
-    // Check chronological order when all times are valid.
-    if (
-      departureTimes.length > 1 &&
-      departureTimes.every(isValidTime)
-    ) {
-      for (let i = 1; i < departureTimes.length; i++) {
-        if (departureTimes[i] < departureTimes[i - 1]) {
-          issues.push("Departure times must be in chronological order.");
-          break;
-        }
+    const availableDepartureTimes = departureTimes.filter(
+      time => time !== null && isValidTime(time)
+    );
+
+    for (let i = 1; i < availableDepartureTimes.length; i++) {
+      if (availableDepartureTimes[i] < availableDepartureTimes[i - 1]) {
+        issues.push("Departure times must be in chronological order.");
+        break;
       }
     }
 
-    // Validate operating days.
+    const completenessIssues = [];
+
+    for (const field of OPTIONAL_METADATA_FIELDS) {
+      const value = typeof record[field] === "string"
+        ? record[field].trim()
+        : "";
+
+      if (!value) {
+        completenessIssues.push(`${field} is unavailable.`);
+      }
+    }
+
+    departureTimes.forEach((time, stopIndex) => {
+      if (time === null && stops[stopIndex]) {
+        completenessIssues.push(
+          `Departure time is unavailable for stop: ${stops[stopIndex]}.`
+        );
+      }
+    });
+
+    const operatingDays = String(record.operating_days ?? "").trim();
+
     if (
-      String(record.operating_days ?? "").trim().toLowerCase() !== "daily"
+      operatingDays &&
+      operatingDays.toLowerCase() !== "daily"
     ) {
       issues.push("operating_days must be daily.");
     }
 
-    // Validate departure time information.
+    const departureTimeType = String(
+      record.departure_time_type ?? ""
+    ).trim();
+
     if (
-      String(record.departure_time_type ?? "").trim() !==
-      VALID_DEPARTURE_TIME_TYPE
+      departureTimeType &&
+      departureTimeType !== VALID_DEPARTURE_TIME_TYPE
     ) {
       issues.push(
         `departure_time_type must be ${VALID_DEPARTURE_TIME_TYPE}.`
       );
     }
 
-    // Validate information source.
-    if (
-      !VALID_SOURCE_TYPES.includes(
-        String(record.source_type ?? "").trim().toLowerCase()
-      )
-    ) {
+    const sourceType = String(record.source_type ?? "")
+      .trim()
+      .toLowerCase();
+
+    if (sourceType && !VALID_SOURCE_TYPES.includes(sourceType)) {
       issues.push("source_type must be manager or coordinator.");
     }
 
-    // Validate collection date.
     const recordedOn = String(record.recorded_on ?? "").trim();
 
     if (recordedOn && !isValidDate(recordedOn)) {
@@ -185,10 +236,21 @@ function validateBusData(records) {
       });
     } else {
       validRecords.push(record);
+
+      if (completenessIssues.length > 0) {
+        incompleteRecords.push({
+          rowNumber,
+          recordId: recordId || null,
+          issues: completenessIssues
+        });
+      }
     }
   });
 
-  return { validRecords, errors };
+  return { validRecords, errors, incompleteRecords };
 }
 
-module.exports = { validateBusData };
+module.exports = {
+  validateBusData,
+  parseStopDepartureTimes
+};
