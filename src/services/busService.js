@@ -59,6 +59,7 @@ function findMatchingBuses(records, from, to, referenceDate = new Date()) {
 
     results.push({
       recordId: record.record_id,
+      operator_name: record.operator_name,
       routeName: record.route_name,
       origin: stops[originIndex],
       destination: stops[destinationIndex],

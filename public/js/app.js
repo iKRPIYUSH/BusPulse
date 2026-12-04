@@ -50,6 +50,7 @@ function showMessage(message) {
 function renderBusCard(bus) {
   const card = createElement("article", "bus-card");
 
+  const operator = createElement("h3", "bus-card-operator", bus.operator_name);
   const heading = createElement("h3", "bus-card-title", bus.routeName);
 
   const journey = createElement(
@@ -96,6 +97,7 @@ function renderBusCard(bus) {
   );
 
   card.append(
+    operator,
     heading,
     journey,
     departure,

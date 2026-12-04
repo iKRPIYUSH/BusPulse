@@ -8,6 +8,7 @@ const { validateBusData } = require("../src/utils/validateBusData");
 function createValidRecord(overrides = {}) {
   return {
     record_id: "BP001",
+    operator_name: "Test Bus Operator",
     route_name: "Hazaribag to Ranchi",
     stops: "Hazaribag|Ramgarh|Ranchi",
     departure_times: "06:00|07:00|09:00",
@@ -26,6 +27,54 @@ test("accepts a valid bus record", () => {
 
   assert.equal(result.validRecords.length, 1);
   assert.equal(result.errors.length, 0);
+});
+
+test("accepts a record with a non-empty operator_name", () => {
+  const result = validateBusData([
+    createValidRecord({ operator_name: "Test Bus Operator" })
+  ]);
+
+  assert.equal(result.validRecords.length, 1);
+  assert.equal(result.errors.length, 0);
+});
+
+test("rejects a record with a missing operator_name", () => {
+  const record = createValidRecord();
+  delete record.operator_name;
+  const result = validateBusData([record]);
+
+  assert.equal(result.validRecords.length, 0);
+  assert.ok(
+    result.errors[0].issues.includes(
+      "Missing or empty required field: operator_name"
+    )
+  );
+});
+
+test("rejects a record with an empty operator_name", () => {
+  const result = validateBusData([
+    createValidRecord({ operator_name: "" })
+  ]);
+
+  assert.equal(result.validRecords.length, 0);
+  assert.ok(
+    result.errors[0].issues.includes(
+      "Missing or empty required field: operator_name"
+    )
+  );
+});
+
+test("rejects a record with a whitespace-only operator_name", () => {
+  const result = validateBusData([
+    createValidRecord({ operator_name: "   " })
+  ]);
+
+  assert.equal(result.validRecords.length, 0);
+  assert.ok(
+    result.errors[0].issues.includes(
+      "Missing or empty required field: operator_name"
+    )
+  );
 });
 
 test("rejects a record with a missing required field", () => {

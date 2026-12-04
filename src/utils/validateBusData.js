@@ -1,6 +1,7 @@
 
 const REQUIRED_FIELDS = [
   "record_id",
+  "operator_name",
   "route_name",
   "stops",
   "departure_times",

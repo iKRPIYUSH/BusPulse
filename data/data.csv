@@ -1,1 +1,1 @@
-record_id,route_name,stops,departure_times,operating_days,departure_time_type,source_type,source_details,recorded_on,notes
+record_id,operator_name,route_name,stops,departure_times,operating_days,departure_time_type,source_type,source_details,recorded_on,notes
