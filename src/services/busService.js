@@ -31,23 +31,34 @@ function findMatchingBuses(records, from, to, referenceDate = new Date()) {
   const results = [];
 
   for (const record of records) {
+    if (typeof record.stops !== "string" || !record.stops.trim()) {
+      continue;
+    }
+
     const stops = record.stops.split("|").map(stop => stop.trim());
+
+    if (!stops.some(Boolean)) {
+      continue;
+    }
+
     const departureTimes = parseStopDepartureTimes(
       record.departure_times,
       stops.length
     );
 
-    const normalizedStops = stops.map(normalizeLocation);
-
-    const originIndex = normalizedStops.indexOf(normalizedFrom);
+    const originIndex = stops.findIndex(
+      stop => stop && normalizeLocation(stop) === normalizedFrom
+    );
 
     if (originIndex === -1) {
       continue;
     }
 
-    const destinationIndex = normalizedStops.indexOf(
-      normalizedTo,
-      originIndex + 1
+    const destinationIndex = stops.findIndex(
+      (stop, index) =>
+        index > originIndex &&
+        stop &&
+        normalizeLocation(stop) === normalizedTo
     );
 
     if (destinationIndex === -1) {
@@ -61,7 +72,7 @@ function findMatchingBuses(records, from, to, referenceDate = new Date()) {
           departureTimes[originIndex + index] ?? null;
 
         return {
-          name: stop,
+          name: stop || null,
           departureTime,
           departureTimeStatus: departureTime === null
             ? "unavailable"

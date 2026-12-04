@@ -65,119 +65,175 @@ function clearFieldErrors() {
   setFieldError(travelDateInput, travelDateError, "");
 }
 
+function hasText(value) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
 /**
  * Displays a single matching bus service.
  */
 function renderBusCard(bus) {
   const card = createElement("article", "bus-card");
 
-  const operator = createElement("h3", "bus-card-operator", bus.operator_name);
-  const heading = createElement("h3", "bus-card-title", bus.routeName);
+  const operatorName = hasText(bus.operator_name)
+      ? bus.operator_name
+      : "Operator name not available";
+  const stopRecords = Array.isArray(bus.stops) ? bus.stops : [];
+  const hasKnownStops = stopRecords.some(
+    stop => stop && hasText(stop.name)
+  );
+  const routeName = !hasKnownStops
+      ? "Stops and route information not available"
+      : hasText(bus.routeName)
+      ? bus.routeName
+      : "Route name not available";
+  const operator = createElement("h3", "bus-card-operator", operatorName);
+  const heading = createElement("h3", "bus-card-title", routeName);
+  const incompleteMessages = new Set();
+
+  const missingBoardingTime =
+    bus.departureTimeStatus === "unavailable" ||
+    !hasText(bus.departureTime);
+
+  if (bus.departureTimeType !== "verified_by_operator") {
+    incompleteMessages.add("Departure-time verification unavailable");
+  }
+
+  if (!hasText(bus.sourceType)) {
+    incompleteMessages.add("Source type not specified");
+  }
+
+  if (!hasText(bus.sourceDetails)) {
+    incompleteMessages.add("Source details not available");
+  }
+
+  if (!hasText(bus.operatingDays)) {
+    incompleteMessages.add("Operating days not specified");
+  }
+
+  if (!hasText(bus.recordedOn)) {
+    incompleteMessages.add("Collection date not available");
+  }
+
+  if (hasKnownStops && missingBoardingTime) {
+    incompleteMessages.add(
+      "A timing for your boarding stop has not been provided."
+    );
+  }
 
   const departureTimeText =
-    bus.departureTimeStatus === "unavailable" || bus.departureTime == null
+    missingBoardingTime
       ? "unavailable"
       : bus.departureTime;
 
-  const journey = createElement(
-    "p",
-    "bus-card-journey",
-    `${bus.origin} → ${bus.destination}`
-  );
+  let journey;
+  let departure;
+  let stopHeading;
+  let stopList;
 
-  const departure = createElement(
-    "p",
-    "bus-card-departure",
-    `Departure from ${bus.origin}: ${departureTimeText}`
-  );
-
-  const stopHeading = createElement("h4", "", "Stops and timings");
-
-  const stopList = createElement("ol", "bus-stop-list");
-
-  bus.stops.forEach(stop => {
-    const item = createElement("li", "bus-stop");
-
-    const stopName = createElement("span", "stop-name", stop.name);
-
-    const stopTimeText =
-      stop.departureTimeStatus === "unavailable" ||
-      stop.departureTime == null
-        ? "Timing unavailable"
-        : stop.departureTime;
-
-    const stopTime = createElement(
-      "span",
-      "stop-time",
-      stopTimeText
+  if (hasKnownStops) {
+    journey = createElement(
+      "p",
+      "bus-card-journey",
+      `${bus.origin} → ${bus.destination}`
     );
 
-    item.append(stopName, stopTime);
-    stopList.appendChild(item);
-  });
+    departure = createElement(
+      "p",
+      "bus-card-departure",
+      `Departure from ${bus.origin}: ${departureTimeText}`
+    );
 
-  let verificationStatus = "Departure-time verification unavailable";
+    stopHeading = createElement("h4", "", "Stops and timings");
+    stopList = createElement("ol", "bus-stop-list");
 
-  if (bus.departureTimeType === "verified_by_operator") {
-    verificationStatus =
-      bus.departureTimeStatus === "unavailable"
-        ? "Verified time unavailable"
-        : "Departure time verified by operator";
+    stopRecords.forEach(stop => {
+      const item = createElement("li", "bus-stop");
+      const stopName = createElement(
+        "span",
+        "stop-name",
+        stop && hasText(stop.name)
+          ? stop.name
+          : "Stop information not available"
+      );
+      const stopTimeText =
+        !stop ||
+        stop.departureTimeStatus === "unavailable" ||
+        !hasText(stop.departureTime)
+          ? "Timing unavailable"
+          : stop.departureTime;
+      const stopTime = createElement(
+        "span",
+        "stop-time",
+        stopTimeText
+      );
+
+      item.append(stopName, stopTime);
+      stopList.appendChild(item);
+    });
   }
 
-  const source = createElement(
-    "p",
-    "bus-card-source",
-    `${verificationStatus} · Source: ${bus.sourceType || "Information unavailable"} · Source details: ${bus.sourceDetails || "Information unavailable"} · Operating days: ${bus.operatingDays || "Not specified"} · Recorded on: ${bus.recordedOn || "Information unavailable"}`
-  );
+  const sourceDetails = [];
 
-  const age = createElement(
-    "p",
-    "bus-card-age",
-    bus.ageInDays == null
-      ? "Information age unavailable"
-      : `Information recorded ${bus.ageInDays} days ago`
-  );
+  if (
+    bus.departureTimeType === "verified_by_operator" &&
+    !missingBoardingTime
+  ) {
+    sourceDetails.push("Departure time verified by operator");
+  }
 
-  card.append(
-    operator,
-    heading,
-    journey,
-    departure,
-    stopHeading,
-    stopList,
-    source,
-    age
-  );
+  if (hasText(bus.sourceType)) {
+    sourceDetails.push(`Source: ${bus.sourceType}`);
+  }
 
-  if (bus.isIncomplete) {
-    const hasMissingIntermediateTiming = bus.stops
-      .slice(1)
-      .some(stop => stop.departureTimeStatus === "unavailable");
-    const incompleteMessageText = hasMissingIntermediateTiming
-      ? "Some information is unavailable. Intermediate stop timings have not been provided."
-      : bus.departureTimeStatus === "unavailable"
-        ? "Some information is unavailable. A timing for your boarding stop has not been provided."
-        : "Some service details are unavailable.";
+  if (hasText(bus.sourceDetails)) {
+    sourceDetails.push(`Source details: ${bus.sourceDetails}`);
+  }
+
+  if (hasText(bus.operatingDays)) {
+    sourceDetails.push(`Operating days: ${bus.operatingDays}`);
+  }
+
+  if (hasText(bus.recordedOn)) {
+    sourceDetails.push(`Recorded on: ${bus.recordedOn}`);
+  }
+
+  card.append(operator, heading);
+
+  if (incompleteMessages.size > 0) {
     const incompleteDetails = createElement(
       "div",
       "bus-card-incomplete"
     );
-    const incompleteLabel = createElement(
-      "span",
-      "incomplete-label",
-      "Incomplete details"
-    );
-    const incompleteMessage = createElement(
-      "p",
-      "",
-      incompleteMessageText
-    );
 
-    incompleteDetails.append(incompleteLabel, incompleteMessage);
-    card.insertBefore(
-      incompleteDetails,
-      journey
+    for (const message of incompleteMessages) {
+      incompleteDetails.appendChild(createElement("p", "", message));
+    }
+
+    card.appendChild(incompleteDetails);
+  }
+
+  if (hasKnownStops) {
+    card.append(journey, departure, stopHeading, stopList);
+  }
+
+  if (sourceDetails.length > 0) {
+    card.appendChild(
+      createElement(
+        "p",
+        "bus-card-source",
+        sourceDetails.join(" · ")
+      )
+    );
+  }
+
+  if (bus.ageInDays != null) {
+    card.appendChild(
+      createElement(
+        "p",
+        "bus-card-age",
+        `Information recorded ${bus.ageInDays} days ago`
+      )
     );
   }
 
@@ -281,7 +337,7 @@ function renderDataWarnings(warnings) {
   const message = createElement(
     "p",
     "",
-    "Some bus services could not be displayed because essential information is missing or invalid."
+    "Some information could not be displayed."
   );
   const count = createElement(
     "p",

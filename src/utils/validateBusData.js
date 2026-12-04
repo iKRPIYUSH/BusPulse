@@ -1,12 +1,9 @@
 
-const REQUIRED_FIELDS = [
-  "record_id",
-  "operator_name",
-  "route_name",
-  "stops"
-];
+const REQUIRED_FIELDS = ["record_id"];
 
 const OPTIONAL_METADATA_FIELDS = [
+  "operator_name",
+  "route_name",
   "operating_days",
   "departure_time_type",
   "source_type",
@@ -123,17 +120,19 @@ function validateBusData(records) {
       issues.push(`Duplicate record_id: ${recordId}`);
     }
 
-    // Validate the route's stops.
-    const stops = String(record.stops ?? "")
-      .split("|")
-      .map(stop => stop.trim());
+    // Keep empty stop positions as unknowns so timings remain aligned.
+    let stops = [];
 
-    if (stops.some(stop => !stop)) {
-      issues.push("Stops contain an empty entry.");
-    }
+    if (record.stops != null && typeof record.stops !== "string") {
+      issues.push("stops must be a pipe-delimited string.");
+    } else if (typeof record.stops === "string" && record.stops.trim()) {
+      const stopEntries = record.stops
+        .split("|")
+        .map(stop => stop.trim());
 
-    if (stops.length < 2) {
-      issues.push("A route must contain at least two stops.");
+      if (stopEntries.some(Boolean)) {
+        stops = stopEntries;
+      }
     }
 
     const departureTimeValue =
@@ -154,6 +153,7 @@ function validateBusData(records) {
     }
 
     if (
+      stops.length > 0 &&
       departureTimeValue.trim() &&
       stops.length !== departureTimes.length
     ) {
@@ -172,6 +172,14 @@ function validateBusData(records) {
     }
 
     const completenessIssues = [];
+
+    if (stops.length === 0) {
+      completenessIssues.push(
+        "Stops and route information not available."
+      );
+    } else if (stops.some(stop => !stop)) {
+      completenessIssues.push("One or more stop names are unavailable.");
+    }
 
     for (const field of OPTIONAL_METADATA_FIELDS) {
       const value = typeof record[field] === "string"
